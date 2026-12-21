@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
 const settingsNav = [
@@ -40,9 +41,17 @@ export default function SettingsLayout() {
 				</aside>
 
 				{/* Selected settings section */}
-				<main>
-					<Outlet />
-				</main>
+				<div>
+					<Suspense
+						fallback={
+							<p role="status" className="muted">
+								Loading settings…
+							</p>
+						}
+					>
+						<Outlet />
+					</Suspense>
+				</div>
 			</div>
 		</div>
 	);

@@ -1,37 +1,96 @@
-import { DownloadSimple, FileText, MagnifyingGlass } from "@phosphor-icons/react";
-import Card from "../components/ui/Card";
-
-const docs = [
-  ["August 2026 statement", "Everyday Checking •••• 4821", "Aug 31, 2026"],
-  ["August 2026 statement", "Primary Savings •••• 1094", "Aug 31, 2026"],
-  ["July 2026 statement", "Everyday Checking •••• 4821", "Jul 31, 2026"],
-  ["July 2026 statement", "Primary Savings •••• 1094", "Jul 31, 2026"],
-];
-
+import { useState } from "react";
+import { useBank } from "../BankContext";
+import { cents, day } from "../bank";
+import { download } from "../download";
+import Button from "../components/ui/Button";
+import { formatMoney } from "../data/accounts";
+const money = (n) => (n < 0 ? "−" : "") + formatMoney(n / 100);
 export default function Statements() {
-  return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-sm font-700 text-gray-400">Your records</p>
-        <h1 className="mt-1 text-2xl font-800 tracking-tight sm:text-3xl">Statements & Documents</h1>
-      </div>
-
-      <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-gray-100 p-5">
-          <h2 className="font-800">Documents</h2>
-          <button className="flex size-9 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-50"><MagnifyingGlass size={19} /></button>
-        </div>
-        {docs.map(([title, account, date], i) => (
-          <div key={`${title}-${account}`} className={`flex items-center gap-4 p-5 ${i ? "border-t border-gray-100" : ""}`}>
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-500"><FileText size={20} weight="duotone" /></div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-800">{title}</p>
-              <p className="truncate text-xs text-gray-400">{account} · {date}</p>
-            </div>
-            <button onClick={() => window.alert("Statement download would begin here in the production app.")} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50" aria-label="Download statement"><DownloadSimple size={19} /></button>
-          </div>
-        ))}
-      </Card>
-    </div>
-  );
+	const { accounts, transactions, formatDate, name } = useBank();
+	const [month, setMonth] = useState(day().slice(0, 7));
+	const [query, setQuery] = useState("");
+	const filtered = accounts.filter((a) =>
+		(a.name + " " + a.number).toLowerCase().includes(query.toLowerCase()),
+	);
+	return (
+		<section className="stack">
+			<h1>Statements & Documents</h1>
+			<div className="grid sm:grid-cols-2 gap-4 panel">
+				<label>
+					Statement period
+					<select value={month} onChange={(e) => setMonth(e.target.value)}>
+						{Array.from({ length: 12 }, (_, i) => {
+							const d = new Date();
+							d.setDate(1);
+							d.setMonth(d.getMonth() - i);
+							return (
+								<option value={day(d).slice(0, 7)} key={i}>
+									{d.toLocaleString("en-US", {
+										month: "long",
+										year: "numeric",
+									})}
+									{i === 0 ? " · month to date" : ""}
+								</option>
+							);
+						})}
+					</select>
+				</label>
+				<label>
+					Search accounts
+					<input
+						type="search"
+						value={query}
+						onChange={(e) => setQuery(e.target.value)}
+					/>
+				</label>
+			</div>
+			{!filtered.length && <p>No matching accounts.</p>}
+			{filtered.map((a) => {
+				const all = transactions.filter(
+					(t) => t.accountId === a.id && t.status === "Completed",
+				);
+				const rows = all
+					.filter((t) => t.date.startsWith(month))
+					.sort((a, b) => a.date.localeCompare(b.date));
+				const closing = all
+					.filter((t) => t.date.slice(0, 7) > month)
+					.reduce((n, t) => n - cents(t.amount), cents(a.balance));
+				const opening = rows.reduce((n, t) => n - cents(t.amount), closing);
+				const lines = [
+					name,
+					a.name + " " + a.number,
+					month + " · USD",
+					"Opening balance " + money(opening),
+					...rows.map(
+						(t) =>
+							formatDate(t.date) +
+							"   " +
+							t.merchant +
+							"   " +
+							money(cents(t.amount)),
+					),
+					"Closing balance " + money(closing),
+				];
+				return (
+					<div className="panel stack" key={a.id}>
+						<h2>
+							{a.name} · {a.number}
+						</h2>
+						<p>
+							{rows.length} posted transactions · Closing balance{" "}
+							{money(closing)}
+						</p>
+						<div>
+							<Button
+								variant="secondary"
+								onClick={() => download(a.id + "-" + month, lines)}
+							>
+								Download statement
+							</Button>
+						</div>
+					</div>
+				);
+			})}
+		</section>
+	);
 }

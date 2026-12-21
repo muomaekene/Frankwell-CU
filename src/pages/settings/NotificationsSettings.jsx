@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useBank } from "../../BankContext";
+
 import { Bell, ShieldCheck, FileText, Check } from "@phosphor-icons/react";
 import Card from "../../components/ui/Card";
 
-function Toggle({ enabled, onChange, disabled = false }) {
+function Toggle({ title, enabled, onChange, disabled = false }) {
 	return (
 		<button
 			type="button"
 			onClick={onChange}
 			disabled={disabled}
+			aria-label={title}
 			aria-pressed={enabled}
 			className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition-colors ${
 				enabled ? "bg-[#79b887]" : "bg-gray-200"
@@ -46,25 +48,21 @@ function SettingRow({
 				</div>
 			</div>
 
-			<Toggle enabled={enabled} onChange={onChange} disabled={disabled} />
+			<Toggle
+				title={title}
+				enabled={enabled}
+				onChange={onChange}
+				disabled={disabled}
+			/>
 		</div>
 	);
 }
 
 export default function NotificationsSettings() {
-	const [settings, setSettings] = useState({
-		transactions: true,
-		statements: true,
-		security: true,
-	});
-
+	const { settings, configure } = useBank();
 	function toggleSetting(name) {
-		setSettings((current) => ({
-			...current,
-			[name]: !current[name],
-		}));
+		configure({ [name]: !settings[name] });
 	}
-
 	return (
 		<div className="space-y-6">
 			<Card>
@@ -97,7 +95,7 @@ export default function NotificationsSettings() {
 						icon={ShieldCheck}
 						title="Security alerts"
 						description="Receive alerts about new sign-ins, password changes, and other important security activity."
-						enabled={settings.security}
+						enabled={true}
 						onChange={() => {}}
 						disabled
 					/>

@@ -1,14 +1,14 @@
+import { useBank } from "../BankContext";
 import {
 	ArrowRight,
 	Bank,
-	Phone,
+	Lifebuoy,
 	ShieldCheck,
 	Swap,
 	Receipt,
 	UserCirclePlus,
 } from "@phosphor-icons/react";
-import { accounts } from "../data/accounts";
-import { transactions } from "../data/transactions";
+
 import AccountsOverview from "../components/accounts/AccountsOverview";
 import RecentTransactions from "../components/transactions/RecentTransactions";
 import Card from "../components/ui/Card";
@@ -16,24 +16,35 @@ import { Link } from "react-router-dom";
 
 const shortcuts = [
 	{ label: "Transfer money", icon: Swap, to: "/pay-transfer" },
-	{ label: "Pay a bill", icon: Receipt, to: "/pay-transfer" },
-	{ label: "Add recipient", icon: UserCirclePlus, to: "/pay-transfer" },
+	{ label: "Pay a bill", icon: Receipt, to: "/pay-transfer/bill" },
+	{
+		label: "Add recipient",
+		icon: UserCirclePlus,
+		to: "/pay-transfer/recipients",
+	},
 ];
 
 export default function Overview() {
+	const { accounts, transactions, name, settings } = useBank();
 	return (
 		<div className="space-y-8">
 			<div>
-				<p className="text-sm font-700 text-gray-400">Good afternoon</p>
+				<p className="text-sm font-700 text-gray-400">Welcome back</p>
 				<h1 className="mt-1 text-2xl font-800 tracking-tight sm:text-3xl">
-					Charles Mountbatten
+					{name}
 				</h1>
 			</div>
 
-			<AccountsOverview accounts={accounts} />
+			<AccountsOverview
+				accounts={[...accounts].sort(
+					(a, b) =>
+						Number(b.id === settings.defaultAccount) -
+						Number(a.id === settings.defaultAccount),
+				)}
+			/>
 
 			<div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-				<RecentTransactions transactions={transactions} />
+				<RecentTransactions transactions={transactions.slice(0, 6)} />
 
 				<section>
 					<div className="mb-4">
@@ -80,25 +91,24 @@ export default function Overview() {
 
 				<Card className="p-6">
 					<div className="flex size-10 items-center justify-center rounded-xl bg-gray-50 text-gray-600">
-						<Phone size={21} weight="duotone" />
+						<Lifebuoy size={21} weight="duotone" />
 					</div>
 					<h3 className="mt-5 text-lg font-800">Need a hand?</h3>
 					<p className="mt-1 text-sm leading-6 text-gray-500">
-						Our support team can help with your accounts, payments, cards, and
-						more.
+						Find answers about payments, cards, account access and statements.
 					</p>
 					<Link
 						to="/help"
 						className="mt-5 inline-flex items-center gap-2 text-sm font-800 text-[#397747]"
 					>
-						Contact us <ArrowRight size={17} />
+						Visit Help & Support <ArrowRight size={17} />
 					</Link>
 				</Card>
 			</div>
 
 			<div className="flex items-center gap-2 text-xs font-700 text-gray-400">
 				<ShieldCheck size={16} weight="duotone" />
-				Your banking information is protected with industry-standard security.
+				For your privacy, sign out when you finish banking.
 			</div>
 		</div>
 	);

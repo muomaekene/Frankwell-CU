@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useBank } from "../../BankContext";
+
 import { Monitor, Sun, Moon, Globe, Eye, Person } from "@phosphor-icons/react";
 import Card from "../../components/ui/Card";
 
 function SelectField({ label, value, onChange, children }) {
 	return (
 		<div>
-			<label className="mb-2 block text-xs font-800 text-gray-600">
+			<label
+				htmlFor={label}
+				className="mb-2 block text-xs font-800 text-gray-600"
+			>
 				{label}
 			</label>
 
 			<select
+				id={label}
 				value={value}
 				onChange={onChange}
 				className="w-full appearance-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-700 text-gray-700 outline-none transition focus:border-[#8fc79b]"
@@ -20,11 +25,12 @@ function SelectField({ label, value, onChange, children }) {
 	);
 }
 
-function Toggle({ enabled, onChange }) {
+function Toggle({ title, enabled, onChange }) {
 	return (
 		<button
 			type="button"
 			onClick={onChange}
+			aria-label={title}
 			aria-pressed={enabled}
 			className={`relative h-6 w-11 shrink-0 rounded-full transition ${
 				enabled ? "bg-[#79b887]" : "bg-gray-200"
@@ -40,12 +46,15 @@ function Toggle({ enabled, onChange }) {
 }
 
 export default function PreferencesSettings() {
-	const [theme, setTheme] = useState("system");
-	const [language, setLanguage] = useState("english");
-	const [dateFormat, setDateFormat] = useState("us");
-	const [defaultAccount, setDefaultAccount] = useState("checking");
-	const [showAccountNumbers, setShowAccountNumbers] = useState(false);
-	const [reduceMotion, setReduceMotion] = useState(false);
+	const { settings, configure } = useBank();
+	const {
+		theme,
+		dateFormat,
+		defaultAccount,
+		showAccountNumbers = false,
+		reduceMotion = false,
+	} = settings;
+	const language = "english";
 
 	return (
 		<div className="space-y-6">
@@ -95,7 +104,7 @@ export default function PreferencesSettings() {
 								<button
 									key={option.value}
 									type="button"
-									onClick={() => setTheme(option.value)}
+									onClick={() => configure({ theme: option.value })}
 									className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
 										active
 											? "border-[#9bcba5] bg-[#f3faf4] text-[#397747]"
@@ -134,7 +143,7 @@ export default function PreferencesSettings() {
 					<SelectField
 						label="Language"
 						value={language}
-						onChange={(event) => setLanguage(event.target.value)}
+						onChange={(event) => configure({ language: event.target.value })}
 					>
 						<option value="english">English (US)</option>
 					</SelectField>
@@ -142,7 +151,7 @@ export default function PreferencesSettings() {
 					<SelectField
 						label="Date format"
 						value={dateFormat}
-						onChange={(event) => setDateFormat(event.target.value)}
+						onChange={(event) => configure({ dateFormat: event.target.value })}
 					>
 						<option value="us">MM/DD/YYYY</option>
 						<option value="international">DD/MM/YYYY</option>
@@ -172,11 +181,13 @@ export default function PreferencesSettings() {
 					<SelectField
 						label="Default account"
 						value={defaultAccount}
-						onChange={(event) => setDefaultAccount(event.target.value)}
+						onChange={(event) =>
+							configure({ defaultAccount: event.target.value })
+						}
 					>
 						<option value="checking">Everyday Checking</option>
-						<option value="savings">Savings</option>
-						<option value="credit">Platinum Credit Card</option>
+						<option value="savings">Primary Savings</option>
+						<option value="credit">Visa Credit Card</option>
 					</SelectField>
 
 					<div className="flex items-center justify-between gap-5">
@@ -191,8 +202,11 @@ export default function PreferencesSettings() {
 						</div>
 
 						<Toggle
+							title="Show full account numbers"
 							enabled={showAccountNumbers}
-							onChange={() => setShowAccountNumbers((current) => !current)}
+							onChange={() =>
+								configure({ showAccountNumbers: !showAccountNumbers })
+							}
 						/>
 					</div>
 				</div>
@@ -226,8 +240,9 @@ export default function PreferencesSettings() {
 					</div>
 
 					<Toggle
+						title="Reduce motion"
 						enabled={reduceMotion}
-						onChange={() => setReduceMotion((current) => !current)}
+						onChange={() => configure({ reduceMotion: !reduceMotion })}
 					/>
 				</div>
 			</Card>

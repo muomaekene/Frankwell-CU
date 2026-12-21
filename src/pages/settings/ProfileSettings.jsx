@@ -1,76 +1,83 @@
 import { useState } from "react";
-import Card from "../../components/ui/Card";
+import { useBank } from "../../BankContext";
 import Button from "../../components/ui/Button";
-
+import { createMember } from "../../bank";
 export default function ProfileSettings() {
-	const [saved, setSaved] = useState(false);
-
-	function handleSubmit(event) {
-		event.preventDefault();
-
-		setSaved(true);
-
-		setTimeout(() => {
-			setSaved(false);
-		}, 2500);
+	const { name, email, update, user } = useBank();
+	const [message, setMessage] = useState("");
+	function save(e) {
+		e.preventDefault();
+		const data = new FormData(e.currentTarget);
+		update((m) => ({
+			...m,
+			name: data.get("name").trim(),
+			email: data.get("email"),
+		}));
+		setMessage("Changes saved");
 	}
-
 	return (
-		<Card>
-			<div className="border-b border-gray-100 px-5 py-5 sm:px-6">
-				<h2 className="text-lg font-800">Profile</h2>
-				<p className="mt-1 text-sm font-600 text-gray-400">
-					Update your personal information.
-				</p>
-			</div>
-
-			<form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
-				<div className="grid gap-5 sm:grid-cols-2">
-					<div>
-						<label className="mb-2 block text-xs font-800 text-gray-600">
-							First name
-						</label>
-
-						<input
-							defaultValue="Frank"
-							className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#8fc79b]"
-						/>
-					</div>
-
-					<div>
-						<label className="mb-2 block text-xs font-800 text-gray-600">
-							Last name
-						</label>
-
-						<input
-							defaultValue="Welch"
-							className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#8fc79b]"
-						/>
-					</div>
-				</div>
-
-				<div>
-					<label className="mb-2 block text-xs font-800 text-gray-600">
-						Email address
-					</label>
-
+		<div className="stack">
+			<form
+				key={name + email}
+				onSubmit={save}
+				onChange={() => setMessage("")}
+				className="panel stack"
+			>
+				<h2>Profile · {user}</h2>
+				<p className="muted">Use a fictional name and example.com address.</p>
+				<label>
+					Display name
+					<input
+						name="name"
+						required
+						pattern=".*\S.*"
+						maxLength="42"
+						defaultValue={name}
+					/>
+				</label>
+				<label>
+					Email address
 					<input
 						type="email"
-						defaultValue="frank.welch@example.com"
-						className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#8fc79b]"
+						name="email"
+						required
+						pattern=".+@example\.com"
+						defaultValue={email}
 					/>
+				</label>
+				<div>
+					<Button>Save changes</Button>
 				</div>
-
-				<div className="flex items-center justify-between gap-4 pt-2">
-					{saved ? (
-						<p className="text-sm font-700 text-[#397747]">Changes saved</p>
-					) : (
-						<span />
-					)}
-
-					<Button type="submit">Save changes</Button>
-				</div>
+				<p role="status">{message}</p>
 			</form>
-		</Card>
+			<div className="panel stack">
+				<h2>Restore account defaults</h2>
+				<p>
+					Restore this member’s original balances, history, recipients and
+					preferences. Your profile and password are kept.
+				</p>
+				<div>
+					<Button
+						variant="secondary"
+						onClick={() => {
+							if (
+								confirm(
+									"Restore the original account balances and erase all scheduled payments?",
+								)
+							) {
+								update((m) => ({
+									...createMember(name, m.credential),
+									pin: m.pin,
+									email,
+								}));
+								setMessage("Account defaults restored");
+							}
+						}}
+					>
+						Restore defaults
+					</Button>
+				</div>
+			</div>
+		</div>
 	);
 }

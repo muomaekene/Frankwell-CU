@@ -1,13 +1,13 @@
+import { useBank } from "../BankContext";
 import { Link } from "react-router-dom";
-import { ArrowRight, Gear, Bell } from "@phosphor-icons/react";
-import { accounts } from "../data/accounts";
-import { transactions } from "../data/transactions";
+import { ArrowRight, Bell } from "@phosphor-icons/react";
 
 import AccountCard from "../components/accounts/AccountCard";
 import RecentTransactions from "../components/transactions/RecentTransactions";
 import Card from "../components/ui/Card";
 
 export default function Accounts() {
+	const { accounts, transactions, settings } = useBank();
 	return (
 		<div className="space-y-8">
 			<div>
@@ -23,7 +23,7 @@ export default function Accounts() {
 				))}
 			</div>
 
-			<RecentTransactions transactions={transactions} />
+			<RecentTransactions transactions={transactions.slice(0, 6)} />
 
 			<Card className="p-6">
 				<h2 className="text-lg font-800">Account services</h2>
@@ -32,7 +32,7 @@ export default function Accounts() {
 				</p>
 				<div className="mt-6 grid gap-3 sm:grid-cols-3">
 					<Link
-						to="/accounts/checking"
+						to={"/accounts/" + settings.defaultAccount}
 						className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-left text-sm font-800 hover:bg-gray-50"
 					>
 						Account details <ArrowRight size={17} />
@@ -44,7 +44,7 @@ export default function Accounts() {
 						Statements <ArrowRight size={17} />
 					</Link>
 					<Link
-						to="/settings"
+						to="/settings/notifications"
 						className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-left text-sm font-800 hover:bg-gray-50"
 					>
 						<span className="flex items-center gap-2">
