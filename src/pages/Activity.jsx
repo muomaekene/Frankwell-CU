@@ -3,8 +3,8 @@ import { useBank } from "../BankContext";
 import { cancel } from "../bank";
 import RecentTransactions from "../components/transactions/RecentTransactions";
 import Button from "../components/ui/Button";
-import { formatMoney } from "../data/accounts";
-import { download } from "../download";
+import { useRef } from "react";
+import TransactionSlip, { downloadSlip } from "../components/TransactionSlip";
 export function Activity({ accountId }) {
 	const { accounts, transactions } = useBank();
 	const [params, set] = useSearchParams();
@@ -110,6 +110,7 @@ export function Activity({ accountId }) {
 }
 export function Receipt() {
 	const { id } = useParams();
+	const slip = useRef(null);
 	const { accounts, transactions, formatDate, update } = useBank();
 	const tx = transactions.find((t) => t.id === id);
 	if (!tx)
@@ -117,30 +118,19 @@ export function Receipt() {
 			<Link to="/activity">Transaction not found. Return to activity.</Link>
 		);
 	const account = accounts.find((a) => a.id === tx.accountId);
-	const p = tx.plan;
-	const lines = [
-		tx.status + " · " + tx.category,
-		(tx.amount < 0 ? "−" : "+") + formatMoney(tx.amount) + " USD",
-		account.name + " " + account.number,
-		tx.merchant,
-		formatDate(tx.date),
-		p?.frequency,
-		p?.memo,
-		tx.reason,
-		"Reference " + (p?.id || tx.id),
-	].filter(Boolean);
+
 	return (
 		<section className="stack max-w-2xl">
 			<Link className="action" to="/activity">
 				← All transactions
 			</Link>
-			<div className="panel stack">
-				<p className="action">Frankwell Credit Union · Fictional account</p>
-				<h1>{lines[0]}</h1>
-				<strong className="text-3xl">{lines[1]}</strong>
-				{lines.slice(2).map((line, i) => (
-					<p key={i}>{line}</p>
-				))}
+			<TransactionSlip
+				ref={slip}
+				tx={tx}
+				account={account}
+				date={formatDate(tx.date)}
+			/>
+			<div className="stack print:hidden">
 				{tx.status === "Pending" && (
 					<>
 						<p className="notice">
@@ -158,11 +148,11 @@ export function Receipt() {
 					</>
 				)}
 				<div className="flex gap-4 flex-wrap">
-					<Button onClick={() => download(id, lines)}>
+					<Button onClick={() => downloadSlip(slip.current, id)}>
 						Download {tx.status === "Completed" ? "receipt" : "details"}
 					</Button>
 					<Button variant="secondary" onClick={() => window.print()}>
-						Print
+						Print / Save PDF
 					</Button>
 				</div>
 			</div>

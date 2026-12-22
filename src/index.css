@@ -15,7 +15,7 @@
 
 body {
 	margin: 0;
-	min-width: 320px;
+	min-width: 0;
 	background: #f5f7f5;
 }
 
@@ -209,4 +209,33 @@ input[type="checkbox"] {
 .stack input[type="date"] {
 	max-width: 100%;
 	appearance: none;
+}
+
+.transfer-arrow {
+	animation: send-arrow 0.8s ease-in-out infinite;
+}
+.transfer-bar {
+	animation: progress 1.6s ease-out both;
+	transform-origin: left;
+}
+@keyframes send-arrow {
+	0% {
+		opacity: 0.3;
+		transform: translateX(-10px);
+	}
+	50% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0.3;
+		transform: translateX(10px);
+	}
+}
+@keyframes progress {
+	from {
+		transform: scaleX(0.05);
+	}
+	to {
+		transform: scaleX(1);
+	}
 }

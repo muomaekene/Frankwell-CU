@@ -43,7 +43,7 @@ export default function Overview() {
 				)}
 			/>
 
-			<div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+			<div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
 				<RecentTransactions transactions={transactions.slice(0, 6)} />
 
 				<section>

@@ -32,7 +32,7 @@ export default function SignIn({ signup = false }) {
 		<AuthLayout
 			title={signup ? "Create your account" : "Sign in to your account"}
 			eyebrow="Online banking"
-			description="Frankwell is a fictional credit union. Use only credentials created for this app."
+			description="This account exists only in this browser. Never enter your bank login."
 		>
 			<form onSubmit={submit} className="stack">
 				{signup && (

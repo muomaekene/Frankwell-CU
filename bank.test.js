@@ -136,3 +136,56 @@ test("custom passwords supersede both initial credentials and legacy PINs", asyn
 	assert.equal(await matches(record, "Cedar!River27"), false);
 	assert.equal(await matches(record, "1278"), false);
 });
+
+import { recipientRecord, accountExample } from "./src/recipient.js";
+const domestic = {
+	kind: "bank",
+	name: "Jordan",
+	bank: "Oak Valley",
+	account: "0000000123",
+	confirmAccount: "0000000123",
+	routing: "000000001",
+	accountType: "Savings",
+};
+test("domestic recipients keep leading zeroes and only store the suffix", () => {
+	const r = recipientRecord(domestic, "r4");
+	assert.equal(r.number, "0123");
+	assert.equal(r.accountType, "Savings");
+	assert.ok(!JSON.stringify(r).includes(domestic.account));
+	const m = createMember();
+	for (const method of ["wire", "ach"])
+		assert.equal(
+			send({ method, to: r.id }, { ...m, recipients: [r] }).transactions[0]
+				.status,
+			"Completed",
+		);
+});
+test("invalid routing, unsupported account numbers and mismatched confirmation are rejected", () => {
+	for (const patch of [
+		{ routing: "900000000" },
+		{ account: "1234567890", confirmAccount: "1234567890" },
+		{ confirmAccount: "0000001234" },
+		{ accountType: "Credit" },
+	])
+		assert.throws(() => recipientRecord({ ...domestic, ...patch }, "r4"));
+});
+test("international and biller records omit domestic bank fields", () => {
+	for (const kind of ["bill", "international"]) {
+		const account = accountExample(kind);
+		const data = {
+			...domestic,
+			account,
+			confirmAccount: account,
+			kind,
+			country: "gb",
+			swift: "FWCUZZ00",
+		};
+		const r = recipientRecord(data, "r4");
+		assert.equal(r.routing, undefined);
+		assert.equal(r.bill, kind === "bill");
+		if (!r.bill) {
+			assert.equal(r.country, "GB");
+			assert.throws(() => recipientRecord({ ...data, swift: "bad" }, "r4"));
+		}
+	}
+});

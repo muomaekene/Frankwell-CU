@@ -3,7 +3,7 @@ export function download(file, lines) {
 		new Blob(
 			[
 				[
-					"FRANKWELL CREDIT UNION · FICTIONAL ACCOUNT · NO REAL FUNDS",
+					"FRANKWELL CREDIT UNION · LOCAL ACTIVITY · NO FUNDS MOVED",
 					...lines,
 				].join("\n"),
 			],

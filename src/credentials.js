@@ -52,6 +52,10 @@ export function readMembers(raw, createMember) {
 					? "theodore.ludwik@example.com"
 					: "member@example.com";
 		}
+		for (const recipient of member.recipients) {
+			if (recipient.swift?.startsWith("TESTZZ00"))
+				recipient.swift = "FWCUZZ00" + recipient.swift.slice(8);
+		}
 		member.alerts = member.alerts.map((a) =>
 			a.message === "Demo PIN changed"
 				? { ...a, message: "Password changed" }

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import RecipientForm from "../components/RecipientForm";
+import TransferProgress from "../components/TransferProgress";
+import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
 	ArrowsLeftRight,
@@ -79,99 +81,31 @@ export default function PayTransfer() {
 function Recipients() {
 	const { recipients, transactions, update } = useBank();
 	const [editing, setEditing] = useState(null);
-	function save(e) {
-		e.preventDefault();
-		const r = Object.fromEntries(new FormData(e.currentTarget));
-		const entry = {
-			...r,
-			country: r.country.toUpperCase(),
-			name: r.name.trim(),
-			bank: r.bank.trim(),
-			bill: r.kind === "bill",
-			id: editing?.id || id(),
-		};
-		update((m) => ({
-			...m,
-			recipients: [entry, ...m.recipients.filter((x) => x.id !== entry.id)],
-		}));
+	const [revision, setRevision] = useState(0);
+	function save(entry) {
+		update((m) => {
+			if (
+				m.transactions.some(
+					(t) => t.status === "Pending" && t.plan.to === entry.id,
+				)
+			)
+				throw Error("A scheduled payment uses this recipient.");
+			return {
+				...m,
+				recipients: [entry, ...m.recipients.filter((x) => x.id !== entry.id)],
+			};
+		});
 		setEditing(null);
-		e.currentTarget.reset();
+		setRevision((v) => v + 1);
 	}
 	return (
 		<>
-			<form key={editing?.id} className="panel stack" onSubmit={save}>
-				<h2>{editing ? "Edit" : "Add"} recipient</h2>
-				<p className="muted">
-					Enter the recipient’s name and the last four digits of their fictional
-					account.
-				</p>
-				<label>
-					Type
-					<select
-						name="kind"
-						defaultValue={editing?.kind || (editing?.bill ? "bill" : "bank")}
-					>
-						<option value="bank">Bank account</option>
-						<option value="bill">Biller</option>
-					</select>
-				</label>
-				<label>
-					Name
-					<input
-						name="name"
-						required
-						pattern=".*\S.*"
-						maxLength={40}
-						defaultValue={editing?.name}
-					/>
-				</label>
-				<label>
-					Bank or service
-					<input
-						name="bank"
-						required
-						pattern=".*\S.*"
-						maxLength={40}
-						defaultValue={editing?.bank}
-					/>
-				</label>
-				<div className="grid sm:grid-cols-2 gap-4">
-					<label>
-						Country code
-						<input
-							name="country"
-							required
-							pattern="[A-Za-z]{2}"
-							maxLength={2}
-							defaultValue={editing?.country || "US"}
-							onChange={(e) => (e.target.value = e.target.value.toUpperCase())}
-						/>
-					</label>
-					<label>
-						Last four digits
-						<input
-							name="number"
-							required
-							pattern="[0-9]{4}"
-							inputMode="numeric"
-							maxLength={4}
-							defaultValue={editing?.number}
-						/>
-					</label>
-				</div>
-				<div>
-					<Button>Save recipient</Button>{" "}
-					{editing && (
-						<Button
-							variant="ghost"
-							type="button"
-							onClick={() => setEditing(null)}
-						>
-							Cancel
-						</Button>
-					)}
-				</div>
-			</form>
+			<RecipientForm
+				key={editing?.id || revision}
+				editing={editing}
+				onCancel={() => setEditing(null)}
+				onSave={save}
+			/>
 			{recipients.map((r) => {
 				const busy = transactions.some(
 					(t) => t.status === "Pending" && t.plan.to === r.id,
@@ -180,24 +114,24 @@ function Recipients() {
 					<div className="panel stack" key={r.id}>
 						<h2>{r.name}</h2>
 						<p>
-							{r.bill ? "Biller" : "Bank"} · {r.bank} · {r.country} •{r.number}
+							{r.bill ? "Biller" : r.accountType || "Bank"} · {r.bank} ·{" "}
+							{r.country} •••• {r.number}
 						</p>
 						<div className="flex flex-wrap gap-4">
-							<Link
-								className="action"
-								to={
-									"/pay-transfer/" +
-									(r.bill
-										? "bill"
-										: r.country === "US"
-											? "ach"
-											: "international") +
-									"?to=" +
-									r.id
-								}
-							>
-								Pay
-							</Link>
+							{(r.bill
+								? ["bill"]
+								: r.country === "US"
+									? ["ach", "wire", "external"]
+									: ["international"]
+							).map((key) => (
+								<Link
+									key={key}
+									className="action"
+									to={"/pay-transfer/" + key + "?to=" + r.id}
+								>
+									{methods[key]}
+								</Link>
+							))}
 							{busy ? (
 								<p className="muted">In use by a scheduled payment</p>
 							) : (
@@ -271,17 +205,34 @@ function Payment({ method }) {
 			setError(err.message);
 		}
 	}
+	const [processing, setProcessing] = useState(false);
+	const timer = useRef(null);
+	useEffect(() => () => clearTimeout(timer.current), []);
 	function confirmPayment(e) {
 		e.preventDefault();
-		try {
-			update((m) => submitPayment(m, plan));
-			navigate("/activity/" + plan.id, { replace: true });
-		} catch (err) {
-			setError(err.message);
-		}
+		if (timer.current !== null) return;
+		setError("");
+		setProcessing(true);
+		window.scrollTo(0, 0);
+		timer.current = setTimeout(() => {
+			try {
+				update((m) => {
+					const current = m.recipients.find((r) => r.id === plan.to);
+					if (current && JSON.stringify(current) !== JSON.stringify(dest))
+						throw Error("Recipient details changed. Review the payment again.");
+					return submitPayment(m, plan);
+				});
+				navigate("/activity/" + plan.id, { replace: true });
+			} catch (err) {
+				timer.current = null;
+				setProcessing(false);
+				setError(err.message);
+			}
+		}, 1600);
 	}
 	return (
 		<>
+			{processing && <TransferProgress plan={plan} />}
 			<form onSubmit={review} hidden={!!plan} className="panel stack">
 				<label>
 					From
@@ -359,13 +310,13 @@ function Payment({ method }) {
 				</label>
 				<Button>Review payment →</Button>
 			</form>
-			{plan && (
+			{plan && !processing && (
 				<form onSubmit={confirmPayment} className="panel stack">
 					<h2>Review payment</h2>
 					<strong className="text-3xl">{formatMoney(plan.amount / 100)}</strong>
 					<p>
 						{source.name} → {dest?.name} {dest?.bank} {dest?.number}{" "}
-						{dest?.country}
+						{dest?.country} {dest?.accountType} {dest?.routing || dest?.swift}
 					</p>
 					<p>
 						{formatDate(plan.date)} · {plan.frequency} · No fees

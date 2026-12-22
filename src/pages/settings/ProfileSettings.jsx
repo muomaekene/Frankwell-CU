@@ -24,7 +24,10 @@ export default function ProfileSettings() {
 				className="panel stack"
 			>
 				<h2>Profile · {user}</h2>
-				<p className="muted">Use a fictional name and example.com address.</p>
+				<p className="muted">
+					Enter your correct email address and we'll use it to send important
+					updates.
+				</p>
 				<label>
 					Display name
 					<input
@@ -41,7 +44,7 @@ export default function ProfileSettings() {
 						type="email"
 						name="email"
 						required
-						pattern=".+@example\.com"
+						pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
 						defaultValue={email}
 					/>
 				</label>
