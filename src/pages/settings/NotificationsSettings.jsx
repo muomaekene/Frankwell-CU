@@ -1,6 +1,6 @@
 import { useBank } from "../../BankContext";
 
-import { Bell, ShieldCheck, FileText, Check } from "@phosphor-icons/react";
+import { Bell, ShieldCheck, FileText } from "@phosphor-icons/react";
 import Card from "../../components/ui/Card";
 
 function Toggle({ title, enabled, onChange, disabled = false }) {
@@ -102,17 +102,23 @@ export default function NotificationsSettings() {
 				</div>
 			</Card>
 
-			<div className="flex items-start gap-3 rounded-2xl border border-[#dcefe0] bg-[#f5fbf6] p-4">
-				<Check
-					size={20}
-					weight="bold"
-					className="mt-0.5 flex-none text-[#397747]"
+			<div
+				role="note"
+				className="security-notice flex items-start gap-3 rounded-2xl border p-4"
+			>
+				<ShieldCheck
+					aria-hidden="true"
+					size={23}
+					weight="duotone"
+					className="shrink-0"
 				/>
-
-				<p className="text-xs font-600 leading-5 text-[#397747]">
-					Security alerts cannot be disabled because they help protect your
-					account.
-				</p>
+				<div>
+					<p className="text-sm font-800">Security alerts are always on</p>
+					<p className="mt-1 text-sm font-600 leading-6">
+						You’ll still receive alerts for sign-ins and password changes, even
+						if you turn off other notifications.
+					</p>
+				</div>
 			</div>
 		</div>
 	);

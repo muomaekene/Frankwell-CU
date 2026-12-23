@@ -14,7 +14,7 @@ export default function Topbar() {
 	const [profileOpen, setProfileOpen] = useState(false);
 	const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-	const { name, logout, alerts, update } = useBank();
+	const { name, profile, logout, alerts, update } = useBank();
 	const location = useLocation();
 	const close = () => {
 		setNotificationsOpen(false);
@@ -119,7 +119,9 @@ export default function Topbar() {
 								weight="duotone"
 								className="text-gray-500"
 							/>
-							<span className="hidden text-sm font-700 sm:block">{name}</span>
+							<span className="hidden max-w-44 truncate text-sm font-700 sm:block">
+								{profile?.preferredName || name}
+							</span>
 							<CaretDown size={14} className="hidden text-gray-400 sm:block" />
 						</button>
 						{profileOpen && (

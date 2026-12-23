@@ -18,7 +18,7 @@ export default function SettingsLayout() {
 				</p>
 			</div>
 
-			<div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+			<div className="grid gap-6 grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)]">
 				{/* Settings navigation */}
 				<aside>
 					<nav className="rounded-2xl border border-gray-100 bg-white p-2">

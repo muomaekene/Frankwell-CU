@@ -3,7 +3,8 @@ import {
 	accountExample,
 	recipientKind,
 	recipientRecord,
-	routingOptions,
+	accountPattern,
+	routingPattern,
 } from "../recipient";
 import { id } from "../bank";
 import Button from "./ui/Button";
@@ -19,14 +20,19 @@ export default function RecipientForm({ editing, onSave, onCancel }) {
 		: international
 			? "Account number / IBAN"
 			: "Account number";
+	const domestic = kind === "bank";
+	const keepExisting = domestic && editing && original === kind;
 	const initial =
-		editing && kind === original ? accountExample(kind, editing.number) : "";
+		!domestic && editing && kind === original
+			? accountExample(kind, editing.number)
+			: "";
 	function save(e) {
 		e.preventDefault();
 		try {
 			const entry = recipientRecord(
 				Object.fromEntries(new FormData(e.currentTarget)),
 				editing?.id || id(),
+				editing,
 			);
 			onSave(entry);
 		} catch (err) {
@@ -39,8 +45,8 @@ export default function RecipientForm({ editing, onSave, onCancel }) {
 				{editing ? "Edit" : "Add"} {bill ? "biller" : "recipient"}
 			</h2>
 			<p className="notice">
-				Incorrect or incomplete recipient details can cause rejections,
-				investigation holds, return delays, or intermediary/bank fees.
+				This browser-only form cannot send funds. Use made-up numbers only. For
+				US accounts, only the last four digits of each number are saved.
 			</p>
 			<label>
 				Type
@@ -82,18 +88,16 @@ export default function RecipientForm({ editing, onSave, onCancel }) {
 					<div className="grid sm:grid-cols-2 gap-4">
 						<label>
 							Routing number
-							<select
-								required
+							<input
+								type="text"
+								inputMode="numeric"
+								autoComplete="off"
 								name="routing"
-								defaultValue={editing?.routing || ""}
-							>
-								<option disabled value="">
-									Select routing number
-								</option>
-								{routingOptions.map((n) => (
-									<option key={n}>{n}</option>
-								))}
-							</select>
+								required={!keepExisting}
+								pattern={routingPattern}
+								placeholder="9 digits"
+								title="Enter exactly 9 digits, including leading zeros."
+							/>
 						</label>
 						<label>
 							Account type
@@ -131,26 +135,35 @@ export default function RecipientForm({ editing, onSave, onCancel }) {
 					{label}
 					<input
 						name="account"
-						required
+						required={!keepExisting}
 						inputMode={kind === "bank" ? "numeric" : "text"}
 						defaultValue={initial}
-						maxLength={accountExample(kind).length}
-						placeholder={accountExample(kind)}
+						pattern={domestic ? accountPattern : undefined}
+						title={domestic ? "Enter 6 to 17 digits." : undefined}
+						maxLength={domestic ? undefined : accountExample(kind).length}
+						placeholder={domestic ? "6–17 digits" : accountExample(kind)}
 						aria-describedby="account-hint"
 					/>
 				</label>
 				<p id="account-hint" className="muted">
-					Enter your 10-digit bank account number. The account name must match
-					the name on your profile.
+					{domestic
+						? keepExisting
+							? "Leave all three number fields blank to keep the account ending in " +
+								editing.number +
+								", or re-enter all three to replace it."
+							: "Enter 6 to 17 digits, including any leading zeros."
+						: "Use " + accountExample(kind, "") + " followed by four digits."}
 				</p>
 				<label>
 					Confirm {label.toLowerCase()}
 					<input
-						required
+						required={!keepExisting}
 						name="confirmAccount"
 						defaultValue={initial}
 						inputMode={kind === "bank" ? "numeric" : "text"}
-						maxLength={accountExample(kind).length}
+						pattern={domestic ? accountPattern : undefined}
+						title={domestic ? "Enter 6 to 17 digits." : undefined}
+						maxLength={domestic ? undefined : accountExample(kind).length}
 					/>
 				</label>
 			</div>

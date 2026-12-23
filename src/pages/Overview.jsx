@@ -25,13 +25,13 @@ const shortcuts = [
 ];
 
 export default function Overview() {
-	const { accounts, transactions, name, settings } = useBank();
+	const { accounts, transactions, name, profile, settings } = useBank();
 	return (
 		<div className="space-y-8">
 			<div>
 				<p className="text-sm font-700 text-gray-400">Welcome back</p>
 				<h1 className="mt-1 text-2xl font-800 tracking-tight sm:text-3xl">
-					{name}
+					{profile?.preferredName || name}
 				</h1>
 			</div>
 

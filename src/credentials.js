@@ -44,8 +44,9 @@ export function readMembers(raw, createMember) {
 	for (const member of Object.values(db)) {
 		delete member.settings.twoStep;
 		if (
-			member.email === "charles.mountbatten@example.com" ||
-			(member === db.demo && member.email === "member@example.com")
+			!member.emailUpdated &&
+			(member.email === "charles.mountbatten@example.com" ||
+				(member === db.demo && member.email === "member@example.com"))
 		) {
 			member.email =
 				member === db.demo
@@ -53,6 +54,10 @@ export function readMembers(raw, createMember) {
 					: "member@example.com";
 		}
 		for (const recipient of member.recipients) {
+			if (recipient.routing) {
+				recipient.routingSuffix = String(recipient.routing).slice(-4);
+				delete recipient.routing;
+			}
 			if (recipient.swift?.startsWith("TESTZZ00"))
 				recipient.swift = "FWCUZZ00" + recipient.swift.slice(8);
 		}

@@ -162,8 +162,13 @@ test("domestic recipients keep leading zeroes and only store the suffix", () => 
 });
 test("invalid routing, unsupported account numbers and mismatched confirmation are rejected", () => {
 	for (const patch of [
-		{ routing: "900000000" },
-		{ account: "1234567890", confirmAccount: "1234567890" },
+		{ routing: "12345678" },
+		{ routing: "1234567890" },
+		{ routing: "12A456789" },
+		{ routing: "000000000" },
+		...["12345", "012345678901234567", "ABC123456", "000000"].map(
+			(account) => ({ account, confirmAccount: account }),
+		),
 		{ confirmAccount: "0000001234" },
 		{ accountType: "Credit" },
 	])
@@ -188,4 +193,127 @@ test("international and biller records omit domestic bank fields", () => {
 			assert.throws(() => recipientRecord({ ...data, swift: "bad" }, "r4"));
 		}
 	}
+});
+
+test("typed routing and domestic account lengths retain suffixes only", () => {
+	for (const account of ["010023", "1234567890", "01234567890123456"]) {
+		const r = recipientRecord(
+			{ ...domestic, account, confirmAccount: account, routing: "001230078" },
+			"saved",
+		);
+		assert.equal(r.number, account.slice(-4));
+		assert.equal(r.routingSuffix, "0078");
+		assert.equal(r.routing, undefined);
+		assert.equal(r.account, undefined);
+		const edit = { ...domestic, account: "", confirmAccount: "", routing: "" };
+		assert.deepEqual(recipientRecord(edit, "saved", r), r);
+		assert.throws(() =>
+			recipientRecord({ ...edit, routing: "001230078" }, "saved", r),
+		);
+	}
+});
+test("stored routing is masked and user-entered email survives reload", () => {
+	const member = {
+		...createMember(),
+		emailUpdated: true,
+		email: "member@example.com",
+		recipients: [{ routing: "001230078" }],
+	};
+	const saved = readMembers(
+		JSON.stringify({ demo: member }),
+		createMember,
+	).demo;
+	assert.equal(saved.email, member.email);
+	assert.deepEqual(saved.recipients, [{ routingSuffix: "0078" }]);
+});
+
+import {
+	profileFor,
+	membership,
+	initials,
+	phones,
+	formatAddress,
+	addressParts,
+	saveSection,
+} from "./src/profile.js";
+test("profile fallback works for existing members", () => {
+	assert.deepEqual(membership("t.ludwik"), { suffix: "8294", since: "2021" });
+	assert.equal(membership("avery", "2026-10-01").since, "2026");
+	assert.equal(initials("Theodore Ludwik"), "TL");
+	assert.equal(initials("Avery"), "A");
+	assert.equal(profileFor(createMember()).mailing, "");
+});
+test("independent edits preserve identity, contact, balances and alerts", () => {
+	const m = createMember();
+	const personal = saveSection(m, "personal", {
+		preferredName: " Theo ",
+		language: "English",
+	});
+	const contact = saveSection(personal, "contact", {
+		mobile: phones[0],
+		alternate: phones[1],
+		email: "theo@example.com",
+		method: "Phone call",
+	});
+	const prefs = saveSection(contact, "communications", {
+		promotions: "on",
+		correspondence: "French",
+	});
+	assert.equal(prefs.name, m.name);
+	assert.equal(prefs.profile.preferredName, "Theo");
+	assert.equal(prefs.email, "theo@example.com");
+	assert.equal(prefs.profile.electronic, false);
+	assert.equal(prefs.profile.promotions, true);
+	assert.deepEqual(prefs.settings, m.settings);
+	assert.deepEqual(prefs.accounts, m.accounts);
+	assert.throws(() =>
+		saveSection(m, "contact", { mobile: phones[0], alternate: phones[0] }),
+	);
+});
+const home = {
+	"residence.street": " 18 Linden Walk ",
+	"residence.city": "Boston",
+	"residence.region": "MA",
+	"residence.postal": "02108",
+	"residence.country": "US",
+};
+test("mailing address can be separate or follow the residence", () => {
+	const separate = saveSection(createMember(), "addresses", {
+		...home,
+		"mailing.street": "42 Willow Terrace",
+		"mailing.unit": "Suite 2",
+		"mailing.city": "London",
+		"mailing.postal": "SW1A 1AA",
+		"mailing.country": "United Kingdom",
+	});
+	assert.equal(
+		formatAddress(separate.profile.mailing),
+		"42 Willow Terrace, Suite 2, London, SW1A 1AA, United Kingdom",
+	);
+	const linked = saveSection(separate, "addresses", { ...home, same: "on" });
+	assert.equal(linked.profile.mailing, "");
+	assert.equal(
+		formatAddress(linked.profile.residence),
+		"18 Linden Walk, Boston, MA 02108, US",
+	);
+});
+test("old address selections populate editable fields", () => {
+	const old = "7 Orchard Mews, Boston, MA 02108, United States";
+	assert.equal(addressParts(old).postal, "02108");
+	assert.equal(formatAddress(addressParts(old)), old);
+	assert.equal(profileFor(createMember()).residence, "");
+});
+test("incomplete addresses are rejected without changing the profile", () => {
+	const member = createMember();
+	for (const changes of [
+		{ "residence.city": "   " },
+		{ "residence.postal": "123" },
+		{ "residence.region": "" },
+		{ same: false },
+	]) {
+		assert.throws(() =>
+			saveSection(member, "addresses", { ...home, same: true, ...changes }),
+		);
+	}
+	assert.equal(member.profile, undefined);
 });

@@ -239,3 +239,71 @@ input[type="checkbox"] {
 		transform: scaleX(1);
 	}
 }
+
+.security-notice {
+	color: #214c32;
+	background: #edf8ef;
+	border-color: #bedec6;
+}
+.night .security-notice {
+	color: #d1f5db;
+	background: #17382b;
+	border-color: #468564;
+}
+.device-active {
+	color: #146539;
+}
+.night .device-active {
+	color: #8cecb2;
+}
+.device-light {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #168347;
+	animation: device-pulse 1.8s ease-out 2;
+}
+.night .device-light {
+	background: #58df92;
+}
+@keyframes device-pulse {
+	from {
+		box-shadow: 0 0 0 0 rgb(46 192 109 / 55%);
+	}
+	to {
+		box-shadow: 0 0 0 6px transparent;
+	}
+}
+.card-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.card-action-changed {
+	animation: card-change 0.38s ease-out;
+}
+.card-action-changed svg {
+	animation: card-icon 0.45s ease-out;
+}
+@keyframes card-change {
+	0% {
+		transform: scale(0.93);
+	}
+	55% {
+		transform: scale(1.04);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+@keyframes card-icon {
+	from {
+		transform: rotate(-40deg) scale(0.65);
+	}
+	65% {
+		transform: rotate(8deg) scale(1.15);
+	}
+	to {
+		transform: rotate(0) scale(1);
+	}
+}

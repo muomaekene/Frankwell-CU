@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Snowflake, LockOpen, CircleNotch } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 import { Link, useParams, Navigate } from "react-router-dom";
 import { useBank } from "../BankContext";
 import { Activity } from "./Activity";
@@ -6,12 +7,21 @@ import { formatMoney } from "../data/accounts";
 import Button from "../components/ui/Button";
 import { alertMember, chargeCard } from "../bank";
 export default function AccountDetails() {
+	const [phase, setPhase] = useState("idle");
+	const loading = phase === "loading";
+	useEffect(() => {
+		if (!loading) return;
+		const timer = setTimeout(() => setPhase("complete"), 900);
+		return () => clearTimeout(timer);
+	}, [loading]);
 	const [error, setError] = useState("");
 	const { accountId } = useParams();
 	const { accounts, update, frozen } = useBank();
+	const progress = frozen ? "Freezing card…" : "Unfreezing card…";
 	const a = accounts.find((a) => a.id === accountId);
 	if (!a) return <Navigate to="/accounts" replace />;
 	function toggle() {
+		if (loading) return;
 		update((m) =>
 			alertMember(
 				{ ...m, frozen: !m.frozen },
@@ -19,6 +29,8 @@ export default function AccountDetails() {
 				"/accounts/credit",
 			),
 		);
+		setPhase("loading");
+		setError("");
 	}
 	return (
 		<div className="stack">
@@ -40,16 +52,53 @@ export default function AccountDetails() {
 				{a.limit ? (
 					<>
 						<p>Credit limit · {formatMoney(a.limit)}</p>
-						<p>
-							Card is {frozen ? "frozen" : "active"}. Payments toward your
-							balance are always available.
+						<p role="status" aria-atomic="true">
+							{loading
+								? progress
+								: frozen
+									? "Card is frozen."
+									: "Card is active."}{" "}
+							Payments toward your balance are always available.
 						</p>
 						<div>
-							<Button variant="secondary" onClick={toggle}>
-								{frozen ? "Unfreeze" : "Freeze"} card
+							<Button
+								variant="secondary"
+								className="min-w-48 disabled:cursor-wait"
+								disabled={loading}
+								aria-busy={loading}
+								type="button"
+								onClick={toggle}
+							>
+								{loading ? (
+									<span className="card-action">
+										<CircleNotch
+											size={19}
+											weight="bold"
+											className="animate-spin"
+											aria-hidden="true"
+										/>
+										{progress}
+									</span>
+								) : (
+									<span
+										key={frozen ? "frozen" : "active"}
+										className={
+											phase === "complete"
+												? "card-action card-action-changed"
+												: "card-action"
+										}
+									>
+										{frozen ? (
+											<LockOpen size={19} weight="duotone" aria-hidden="true" />
+										) : (
+											<Snowflake size={19} aria-hidden="true" />
+										)}
+										{frozen ? "Unfreeze" : "Freeze"} card
+									</span>
+								)}
 							</Button>
 						</div>
-						{!frozen && (
+						{!frozen && !loading && (
 							<details>
 								<summary className="font-bold cursor-pointer">
 									Card purchase

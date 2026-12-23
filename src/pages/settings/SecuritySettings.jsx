@@ -13,6 +13,7 @@ export default function SecuritySettings() {
 			id: 1,
 			name: "This browser",
 			location: "Current device",
+			current: true,
 			lastActive: "Active now",
 			icon: Laptop,
 		},
@@ -113,11 +114,19 @@ export default function SecuritySettings() {
 									</h3>
 
 									<p className="mt-1 text-xs font-600 text-gray-400">
-										{device.location} · {device.lastActive}
+										{device.location} ·{" "}
+										{device.current ? (
+											<span className="device-active inline-flex items-center gap-2 font-800">
+												<span className="device-light" aria-hidden="true" />
+												{device.lastActive}
+											</span>
+										) : (
+											device.lastActive
+										)}
 									</p>
 								</div>
 
-								{device.location !== "Current device" && (
+								{!device.current && (
 									<button
 										type="button"
 										onClick={() => removeDevice(device.id)}

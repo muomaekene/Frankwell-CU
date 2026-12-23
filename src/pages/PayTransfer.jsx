@@ -316,7 +316,10 @@ function Payment({ method }) {
 					<strong className="text-3xl">{formatMoney(plan.amount / 100)}</strong>
 					<p>
 						{source.name} → {dest?.name} {dest?.bank} {dest?.number}{" "}
-						{dest?.country} {dest?.accountType} {dest?.routing || dest?.swift}
+						{dest?.country} {dest?.accountType}{" "}
+						{dest?.routingSuffix
+							? "Routing ending in " + dest.routingSuffix
+							: dest?.swift}
 					</p>
 					<p>
 						{formatDate(plan.date)} · {plan.frequency} · No fees

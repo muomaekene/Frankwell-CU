@@ -48,7 +48,10 @@ export default function BankProvider({ children }) {
 		const data = load();
 		if (registerName) {
 			if (Object.hasOwn(data, username)) throw Error("This username is taken.");
-			data[username] = createMember(registerName, credential);
+			data[username] = {
+				...createMember(registerName, credential),
+				joined: day(),
+			};
 		} else if (
 			data[username]?.credential?.digest !== existing.credential?.digest ||
 			data[username]?.pin !== existing.pin
